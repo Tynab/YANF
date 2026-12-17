@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
@@ -134,8 +135,12 @@ namespace YANF.Script
         /// <summary>
         /// Gives the owner form its input back at once, then closes the screen (with a fade-out when it is on screen). Calling it again does nothing.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Called on another thread than the owner form's UI thread. The scope is still
-        /// closed on the UI thread, so the owner is never left without input.</exception>
+        /// <remarks>
+        /// Dispose it on the UI thread of the owner form, where the owner gets its input back at once. Called on another thread (for
+        /// example after <c>await ... .ConfigureAwait(false)</c> inside a <c>using</c> block), it posts the close to the UI thread and
+        /// returns without throwing, so an exception of the <c>using</c> block is not replaced (2.0.0 threw
+        /// <see cref="InvalidOperationException"/> here); a trace warning reports the misuse.
+        /// </remarks>
         public void Dispose()
         {
             if (Thread.CurrentThread == _thread)
@@ -144,7 +149,7 @@ namespace YANF.Script
                 return;
             }
             _ = TryPost(_ => Observe(CloseOnUi(false)));
-            throw new InvalidOperationException("A YANLoaderScope must be disposed on the UI thread of its owner form.");
+            Trace.TraceWarning("YANF: a YANLoaderScope was disposed on another thread than the UI thread of its owner form; it is closed on the UI thread.");
         }
 
         // Close from any thread; the task ends when the screen is gone. Used by RunWithLoaderAsync: the owner stays blocked while the

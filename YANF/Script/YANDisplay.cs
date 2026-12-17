@@ -117,6 +117,8 @@ namespace YANF.Script
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="frm"/> is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="opacity"/> is NaN.</exception>
+        /// <exception cref="InvalidOperationException">Called on another thread than the one that created the form's window (2.0.0
+        /// started a timer on that thread, which has no message loop, so the task never completed).</exception>
         public static Task FadeToAsync(this Form frm, double opacity, int duration)
         {
             if (frm is null)
@@ -127,6 +129,7 @@ namespace YANF.Script
             {
                 throw new ArgumentOutOfRangeException(nameof(opacity), opacity, "The opacity must be a number.");
             }
+            CheckThread(frm);
             return FadeAsync(frm, Max(0d, Min(1d, opacity)), duration, CancellationToken.None);
         }
 
@@ -154,12 +157,14 @@ namespace YANF.Script
         /// when it opens a derived form), so the designed opacity is never changed or serialized.</para>
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="frm"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">Called on another thread than the one that created the form's window.</exception>
         public static void EnableFade(this Form frm, int fadeInDuration, int fadeOutDuration)
         {
             if (frm is null)
             {
                 throw new ArgumentNullException(nameof(frm));
             }
+            CheckThread(frm);
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
             {
                 // a base form opened in the designer: never change the designed opacity (it could be serialized into a derived form)
@@ -296,6 +301,16 @@ namespace YANF.Script
         {
             var isInstant = duration <= 0 || !IsAnimated || frm.Opacity == opacity;
             return new Fader(frm, opacity, isInstant ? 0 : duration, token, done).Start();
+        }
+
+        // The fades run on the form's thread (a Windows Forms timer, the form's events): refuse a form whose window belongs to another
+        // thread, rather than start a timer that never ticks there. A form without a window yet belongs to the thread that creates it
+        private static void CheckThread(Form frm)
+        {
+            if (frm.IsHandleCreated && frm.InvokeRequired)
+            {
+                throw new InvalidOperationException("Call this on the thread that created the form's window (use Invoke or BeginInvoke).");
+            }
         }
 
         // Form still usable for Opacity changes

@@ -306,6 +306,21 @@ namespace YANF.Tests.Script
                 YANPaint.DpiOverride = null;
             }
         });
+
+        // An "&" in the caption or the text shows as typed, as in MessageBox: the labels no longer take it as a mnemonic prefix
+        // (before, "R&D" showed as an underlined "RD" and "&&" as a single "&")
+        [Fact]
+        public void Text_Ampersand_ShowsAsTyped() => Sta.Run(() =>
+        {
+            using var frm = new YANMessageBoxScreen(new YANMessageBoxOptions { Caption = "R&D", Text = "Save A & B?" });
+            var cap = Priv.Field<Label>(frm, "lblCaption");
+            var msg = Priv.Field<Label>(frm, "lblMessage");
+            Assert.False(cap.UseMnemonic);
+            Assert.False(msg.UseMnemonic);
+            Assert.Equal("R&D", cap.Text);
+            Assert.Equal("Save A & B?", msg.Text);
+        });
+
         #endregion
 
         #region Default, Enter, Esc and ✕

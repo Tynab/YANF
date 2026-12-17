@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
+using static System.ComponentModel.EditorBrowsableState;
 using static System.Drawing.Color;
 using static System.Math;
 using static System.Windows.Forms.ControlStyles;
@@ -14,6 +15,11 @@ using static YANF.Properties.Resources;
 
 namespace YANF.Control
 {
+    /// <summary>
+    /// A date picker with a painted skin: the date as text and a calendar button. From the keyboard, the arrow keys change the part of
+    /// the date that the native control has selected (not shown by the skin) and F4 or ALT+DOWN opens the calendar; typed characters
+    /// are ignored. The check box, the up-down arrows and right-to-left layout are not painted.
+    /// </summary>
     [ToolboxBitmap(typeof(DateTimePicker))]
     public class YANDp : DateTimePicker
     {
@@ -131,6 +137,38 @@ namespace YANF.Control
         }
         #endregion
 
+        #region Hidden
+        /// <summary>
+        /// Not painted: the skin has no check box, so a date that is not checked cannot be seen.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the skin shows no check box.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(false)]
+        public new bool ShowCheckBox
+        {
+            get => base.ShowCheckBox;
+            set => base.ShowCheckBox = value;
+        }
+
+        /// <summary>
+        /// Not painted: the skin always shows the calendar button, never up and down arrows.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the skin always shows the calendar button.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(false)]
+        public new bool ShowUpDown
+        {
+            get => base.ShowUpDown;
+            set => base.ShowUpDown = value;
+        }
+        #endregion
+
         #region Overridden
         protected override void OnDropDown(EventArgs e)
         {
@@ -195,7 +233,9 @@ namespace YANF.Control
             }
             // draw text with TextRenderer, which also measures it (the icon button area), laid out as in 1.x: indented, centred
             // vertically, wrapped at words when it is too long
-            DrawText(graphics, TEXT_INDENT + Text, Font, rectSurface, IsHighContrast ? SystemColors.WindowText : _textColor, TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            // (a disabled control fades it halfway to the skin, or uses GrayText in high contrast mode; 2.0.0 painted it as enabled)
+            var textColor = IsHighContrast ? SystemColors.WindowText : _textColor;
+            DrawText(graphics, TEXT_INDENT + Text, Font, rectSurface, Enabled ? textColor : Disabled(textColor, skinColor), TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
             // draw open calendar icon highlight
             if (_is_DroppedDown)
             {
@@ -207,7 +247,16 @@ namespace YANF.Control
             _border.DrawBorder(graphics, Contrast(_borderColor, SystemColors.WindowFrame));
             // draw icon, at its size in device pixels (the image is scaled once per DPI)
             var calIc = GetCalIc(dpi, skinColor);
-            graphics.DrawImage(calIc, new Rectangle(Width - calIc.Width - LogicalToDevice(CAL_IC_RIGHT, dpi), (Height - calIc.Height) / 2, calIc.Width, calIc.Height));
+            var rectCalIc = new Rectangle(Width - calIc.Width - LogicalToDevice(CAL_IC_RIGHT, dpi), (Height - calIc.Height) / 2, calIc.Width, calIc.Height);
+            if (Enabled)
+            {
+                graphics.DrawImage(calIc, rectCalIc);
+            }
+            else
+            {
+                // the icon of a disabled control is drawn grayed, as WinForms draws a disabled button image
+                ControlPaint.DrawImageDisabled(graphics, calIc, rectCalIc.X, rectCalIc.Y, skinColor);
+            }
             // draw the keyboard focus cue inside the border (Windows hides it until the keyboard is used)
             if (Focused && ShowFocusCues)
             {

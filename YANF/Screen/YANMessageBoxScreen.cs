@@ -83,6 +83,9 @@ namespace YANF.Screen
             PrimaryColor = _primaryColor;
             TopMost = options.TopMost;
             lblMessage.MaximumSize = new Size(SystemInformation.WorkingArea.Width / 2, 0); // long text wraps
+            // Show "&" as typed, as MessageBox does (a Label would take it as a mnemonic prefix: "R&D" showed as an underlined "RD")
+            lblCaption.UseMnemonic = false;
+            lblMessage.UseMnemonic = false;
             lblCaption.Text = options.Caption;
             lblMessage.Text = options.Text;
             SetSize(results.Length);

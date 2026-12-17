@@ -94,24 +94,17 @@ public partial class YANDdl
         SetFocusHighlight(true);
         // AccessibleName has no change event: pick up a value set after the control was created before it is announced
         ForwardAccessibility();
-        if (_cmbList.DropDownStyle != DropDownList)
-        {
-            if (string.IsNullOrWhiteSpace(_string))
-            {
-                _string = _lblText.Text;
-            }
-            _lblText.Text = null;
-        }
+        // DropDown style: a blank combo box hides the prompt while the user types; a selected or typed value stays shown
+        // (2.0.0 cleared the label whatever the value, so tabbing through showed the prompt over the selected item)
+        ShowComboText();
     }
 
     // Raises the leave event
     private void Ddl_Leave(object sender, EventArgs e)
     {
         SetFocusHighlight(false);
-        if (_cmbList.DropDownStyle != DropDownList && string.IsNullOrWhiteSpace(_lblText.Text))
-        {
-            _lblText.Text = _string;
-        }
+        // Shows the value, or the prompt when the combo box is blank
+        ShowComboText();
     }
     #endregion
 }

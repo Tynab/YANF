@@ -177,6 +177,23 @@ namespace YANF.Control
         }
         #endregion
 
+        #region Hidden
+        /// <summary>
+        /// Not painted: the bar always shows its Value, so Marquee shows no movement.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Behavior"), Description("Not used: the bar always shows its Value.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(ProgressBarStyle.Blocks)]
+        public new ProgressBarStyle Style
+        {
+            get => base.Style;
+            set => base.Style = value;
+        }
+        #endregion
+
         #region Overridden
         [Category("Appearance"), Description("The font used to display the value.")]
         [Browsable(true)]

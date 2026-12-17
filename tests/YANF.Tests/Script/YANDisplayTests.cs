@@ -215,6 +215,29 @@ namespace YANF.Tests.Script
             Assert.Throws<ArgumentOutOfRangeException>(() => { _ = frm.FadeToAsync(double.NaN, 100); });
         });
 
+        // A fade started on another thread than the form's would start a timer that never ticks there (2.0.0: the task never
+        // completed): the call throws instead; a form without a window yet can still be set up on any thread
+        [Fact]
+        public void FadeToAsync_AndEnableFade_OnAnotherThread_Throw() => Sta.Run(ui =>
+        {
+            YANDisplay.UIEffectsOverride = true;
+            var frm = ui.Show();
+            Exception fade = null, enable = null, unborn = null;
+            var worker = new Thread(() =>
+            {
+                fade = Record.Exception(() => { _ = frm.FadeToAsync(0.5, 200); });
+                enable = Record.Exception(() => frm.EnableFade(100, 100));
+                using var noWindow = new Form();
+                unborn = Record.Exception(() => noWindow.EnableFade(0, 0));
+            });
+            worker.Start();
+            Assert.True(worker.Join(5000), "the worker did not finish");
+            Assert.IsType<InvalidOperationException>(fade);
+            Assert.IsType<InvalidOperationException>(enable);
+            Assert.Null(unborn);
+            Assert.Equal(1, frm.Opacity, 3);
+        });
+
         [Fact]
         public void FadeToAsync_FormDisposedBeforeOrDuringTheFade_CompletesQuietly() => Sta.Run(ui =>
         {

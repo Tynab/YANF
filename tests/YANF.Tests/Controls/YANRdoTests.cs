@@ -250,6 +250,57 @@ namespace YANF.Tests.Controls
             }
         });
 
+        // A disabled radio button fades its circle, its dot and its text halfway to its BackColor (2.0 painted it as an enabled one)
+        [Fact]
+        public void Disabled_FadesTheCircleAndTheText() => Sta.Run(ui =>
+        {
+            var r = new YANRdo
+            {
+                Text = "WWWW",
+                Font = new Font(FontFamily.GenericSansSerif, 16f, FontStyle.Bold),
+                ForeColor = Color.Lime,
+                CheckedColor = Color.Red,
+                BackColor = Color.White,
+                Checked = true,
+                Size = new Size(200, 40)
+            };
+            using (var bmp = ui.Render(r))
+            {
+                PaintingTests.AssertColor(Color.Red, bmp.GetPixel(9, 20), "enabled: dot");
+                Assert.True(Gdi.Count(bmp, Gdi.IsLime) > 10, "enabled: no text drawn");
+            }
+            r.Enabled = false;
+            using (var bmp = ui.Render(r))
+            {
+                PaintingTests.AssertColor(Color.FromArgb(255, 128, 128), bmp.GetPixel(9, 20), "disabled: dot", 2);
+                Assert.Equal(0, Gdi.Count(bmp, Gdi.IsLime));
+                Assert.True(Gdi.Count(bmp, c => c.G > 240 && c.R is > 110 and < 145 && c.B is > 110 and < 145) > 10, "disabled: text not faded");
+            }
+            Assert.Equal(Color.Lime, r.ForeColor);
+            r.Dispose();
+        });
+
+        // The radio button paints itself without the base painting, so 2.0 never raised Paint: its handlers now run after the
+        // radio button is painted and draw over it
+        [Fact]
+        public void Paint_HandlersRunAndDrawOverTheRadioButton() => Sta.Run(ui =>
+        {
+            var r = new YANRdo { Text = "radio", Size = new Size(150, 40), BackColor = Color.White };
+            var calls = 0;
+            r.Paint += (sender, e) =>
+            {
+                calls++;
+                Assert.Same(r, sender);
+                e.Graphics.FillRectangle(Brushes.Red, 0, 0, 5, 5);
+            };
+            using (var bmp = ui.Render(r))
+            {
+                Assert.True(calls > 0, "Paint was not raised");
+                PaintingTests.AssertColor(Color.Red, bmp.GetPixel(2, 2), "handler drawing");
+            }
+            r.Dispose();
+        });
+
         [Fact]
         public void FocusCue_AllSizesAndStates_Draw() => Sta.Run(ui =>
         {

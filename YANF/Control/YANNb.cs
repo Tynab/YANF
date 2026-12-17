@@ -278,7 +278,9 @@ namespace YANF.Control
             set
             {
                 base.BackColor = value;
-                _nudNum.BackColor = value;
+                // The inner box can't take a see-through color (it throws), so it gets the opaque one: a transparent surface shows
+                // the window color behind the text, a half-transparent one its color at full strength
+                _nudNum.BackColor = YANPaint.Opaque(value);
             }
         }
 

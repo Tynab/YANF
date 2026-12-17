@@ -93,6 +93,42 @@ namespace YANF.Tests.Script
             Assert.Equal(0, "0".ParseInt(Vi, -1));
         });
 
+        // A group separator is accepted only between whole groups of the integer part: with vi-VN "1.5" (a decimal point typed out of
+        // habit) is no longer read as 15, nor "1.2.3" as 123
+        [Fact]
+        public void GroupSeparator_OnlyBetweenWholeGroups() => WithCulture(Vi, () =>
+        {
+            Assert.False("1.5".TryParseDouble(Vi, out var v), "vi 1.5");
+            Assert.Equal(0, v);
+            Assert.False("1.2.3".TryParseDouble(Vi, out _), "vi 1.2.3");
+            Assert.False("12.34,5".TryParseDouble(Vi, out _), "vi short group");
+            Assert.False("1.2345".TryParseDouble(Vi, out _), "vi long group");
+            Assert.False(".123".TryParseDouble(Vi, out _), "vi leading separator");
+            Assert.False("1,5.000".TryParseDouble(Vi, out _), "vi separator in the fraction");
+            Assert.True("1.234.567,5".TryParseDouble(Vi, out v) && v == 1234567.5, "vi two groups");
+            Assert.True("-1.234".TryParseDouble(Vi, out v) && v == -1234, "vi negative");
+            Assert.True(" 12.345 ".TryParseDouble(Vi, out v) && v == 12345, "vi spaces");
+            Assert.False("1,5".TryParseDouble(Inv, out _), "invariant 1,5");
+            Assert.True("1,234,567.25".TryParseDouble(Inv, out v) && v == 1234567.25, "invariant groups");
+            Assert.True("1,234e2".TryParseDouble(Inv, out v) && v == 123400, "invariant exponent");
+            // the legacy overload uses the current culture with the same rule
+            Assert.Equal(0, "1.5".ParseDouble());
+            Assert.Equal(1234.5, "1.234,5".ParseDouble());
+            Assert.Equal(-1, "1.5".ParseDouble(Vi, -1));
+        });
+
+        // NumberStyles.Float alone rejects any group separator; other styles keep their meaning
+        [Fact]
+        public void TryParseDouble_WithStyles()
+        {
+            Assert.False("1.234".TryParseDouble(NumberStyles.Float, Vi, out var v));
+            Assert.Equal(0, v);
+            Assert.True("1.234".TryParseDouble(NumberStyles.Float | NumberStyles.AllowThousands, Vi, out v) && v == 1234);
+            Assert.False("1.5".TryParseDouble(NumberStyles.Float | NumberStyles.AllowThousands, Vi, out _));
+            Assert.True("2,5".TryParseDouble(NumberStyles.Float, Vi, out v) && v == 2.5);
+            Assert.False(((string)null).TryParseDouble(NumberStyles.Float, Inv, out _));
+        }
+
         // Runs with the given current culture, then restores it
         private static void WithCulture(CultureInfo culture, Action body)
         {

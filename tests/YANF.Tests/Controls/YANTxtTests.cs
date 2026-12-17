@@ -502,6 +502,26 @@ namespace YANF.Tests.Controls
             Assert.Equal("Inner", Inner(t2).AccessibleName);
         });
 
+        // A see-through BackColor used to throw from the inner TextBox/NumericUpDown after the control had already taken it; the control
+        // keeps the color it was given and the inner box gets the opaque one (the window color for a fully transparent color)
+        [Theory]
+        [InlineData(typeof(YANTxt))]
+        [InlineData(typeof(YANNb))]
+        public void BackColor_SeeThrough_DoesNotThrow(Type type) => Sta.Run(() =>
+        {
+            using var c = (UserControl)Activator.CreateInstance(type);
+            var inner = EditInner(c);
+            c.BackColor = Color.Transparent;
+            Assert.Equal(Color.Transparent, c.BackColor);
+            Assert.Equal(SystemColors.Window, inner.BackColor);
+            var half = Color.FromArgb(128, 10, 20, 30);
+            c.BackColor = half;
+            Assert.Equal(half, c.BackColor);
+            Assert.Equal(Color.FromArgb(255, 10, 20, 30), inner.BackColor);
+            c.BackColor = Color.LightBlue;
+            Assert.Equal(Color.LightBlue, inner.BackColor);
+        });
+
         #region 2.0 painting (the edit-box painting is shared by YANTxt and YANNb)
         // The rounded corners show what the parent paints (lime), not a ring of its BackColor (white); the border and the surface keep
         // their colors (1.x: a Parent.BackColor ring, #15)

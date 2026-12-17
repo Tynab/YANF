@@ -318,6 +318,47 @@ namespace YANF.Tests.Controls
             }
         });
 
+        // A disabled toggle fades its surface and its toggle halfway to the color behind it (2.0 painted it as an enabled one)
+        [Fact]
+        public void Disabled_FadesTheColors() => Sta.Run(ui =>
+        {
+            var t = new YANTg { Size = new Size(90, 40), BackColor = Color.White, OffBackColor = Color.Blue, OffToggleColor = Color.Lime };
+            using (var bmp = ui.Render(t))
+            {
+                PaintingTests.AssertColor(Color.Blue, bmp.GetPixel(70, 20), "enabled: surface");
+                PaintingTests.AssertColor(Color.Lime, bmp.GetPixel(19, 20), "enabled: toggle");
+            }
+            t.Enabled = false;
+            using (var bmp = ui.Render(t))
+            {
+                PaintingTests.AssertColor(Color.FromArgb(128, 128, 255), bmp.GetPixel(70, 20), "disabled: surface", 2);
+                PaintingTests.AssertColor(Color.FromArgb(128, 255, 128), bmp.GetPixel(19, 20), "disabled: toggle", 2);
+            }
+            Assert.Equal(Color.Blue, t.OffBackColor);
+            t.Dispose();
+        });
+
+        // The toggle paints itself without the base painting, so 2.0 never raised Paint: its handlers now run after the toggle is
+        // painted and draw over it
+        [Fact]
+        public void Paint_HandlersRunAndDrawOverTheToggle() => Sta.Run(ui =>
+        {
+            var t = new YANTg { Size = new Size(90, 40), OffBackColor = Color.Blue };
+            var calls = 0;
+            t.Paint += (sender, e) =>
+            {
+                calls++;
+                Assert.Same(t, sender);
+                e.Graphics.FillRectangle(Brushes.Red, 60, 10, 20, 20);
+            };
+            using (var bmp = ui.Render(t))
+            {
+                Assert.True(calls > 0, "Paint was not raised");
+                PaintingTests.AssertColor(Color.Red, bmp.GetPixel(70, 20), "handler drawing");
+            }
+            t.Dispose();
+        });
+
         private static Rectangle Row(Rectangle rect, int y) => new(rect.X, y, rect.Width, 1);
 
         // Counts the lime pixels of a part of the bitmap

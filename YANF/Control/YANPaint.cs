@@ -180,6 +180,18 @@ namespace YANF.Control
         }
 
         /// <summary>
+        /// Returns a color that a native box (TextBox, NumericUpDown) can take: an opaque color as it is, a fully transparent one as
+        /// <see cref="SystemColors.Window"/> and a half-transparent one at full strength (these boxes throw on a see-through color).
+        /// </summary>
+        public static Color Opaque(Color color) => color.A == 255 ? color : color.A == 0 ? SystemColors.Window : Color.FromArgb(255, color);
+
+        /// <summary>
+        /// Returns the color to paint a part of a disabled control: halfway to the color behind it, or <see cref="SystemColors.GrayText"/>
+        /// in high contrast mode (the configured color itself is never changed).
+        /// </summary>
+        public static Color Disabled(Color color, Color back) => IsHighContrast ? SystemColors.GrayText : Lerp(color, back, 0.5f);
+
+        /// <summary>
         /// Paints what is behind the control, clipped to the area to paint: the parent's background and foreground (its
         /// <c>OnPaintBackground</c> and <c>OnPaint</c>, in the parent's coordinates, through the device context like WinForms does for a
         /// transparent BackColor). Without a parent, or when this control is already painting its parent on this thread (the parent's
