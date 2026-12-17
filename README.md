@@ -58,7 +58,7 @@ private void BtnExit_Click(object sender, EventArgs e)
 ```
 `YANMessageBoxOptions` also has `TopMost` (default `true`) and `StrictClose` (default `false`; when `true` the close box ✕ gives what ESC gives, and is hidden for YesNo and AbortRetryIgnore).
 
-The 1.0 overloads still work:
+The 1.0 overloads still work. **Their caption comes first, then the text**, the reverse of `MessageBox.Show(text, caption)`: a call copied from `MessageBox` shows the two swapped, so prefer `YANMessageBoxOptions`, which names them:
 ```c#
 /* Show Japanese MessageBox */
 using YANF.Script;
@@ -140,7 +140,9 @@ private async void BtnUpdate_Click(object sender, EventArgs e)
     } // the form gets its input back here, and the screen fades out
 }
 ```
-Legacy: the 1.0 screen services still work. Use them for work that blocks the UI thread, because they run the screen on a thread of its own.
+Dispose the scope on the UI thread: do not use `ConfigureAwait(false)` inside the `using` block. A scope disposed on another thread is still closed on the UI thread, without an exception.
+
+Legacy: the 1.0 screen services still work. Use them for work that blocks the UI thread, because they run the screen on a thread of its own. Started on the UI thread of the form, they keep the form from taking input until `OffLoader` (clicks made meanwhile are dropped). Turn the screen off in a `finally` block, so that a failure in the work never leaves it on screen:
 ```c#
 /* Show Load screen (1.0 service) */
 using YANF.Script;
@@ -150,14 +152,22 @@ using YANF.Script.Service;
 private IYANDlvScrService _dlvScrService;
 private int _percent;
 
-// Button click
+// Button click (UI thread)
 private void Btn_Click(object sender, EventArgs e)
 {
-    ...
     _dlvScrService = new YANLoadScrService();
     _dlvScrService.OnLoader(this);
     this.FadeOut();
-    ...
+    try
+    {
+        Func();
+    }
+    finally
+    {
+        // Thread-safe too, and safe to call more than once
+        _dlvScrService.OffLoader();
+        this.FadeIn();
+    }
 }
 
 // Method
@@ -166,16 +176,6 @@ private void Func()
     ...
     // Thread-safe: call it from the UI thread or from a worker thread
     _dlvScrService.PublishValue(_percent, null, 0);
-    ...
-}
-
-// Work done (UI thread)
-private void Done()
-{
-    ...
-    // Thread-safe too, and safe to call more than once
-    _dlvScrService.OffLoader();
-    this.FadeIn();
     ...
 }
 ```
@@ -238,7 +238,7 @@ private async void BtnCheck_Click(object sender, EventArgs e)
     await this.FadeToAsync(1, 150);
 }
 ```
-`EnableFade` replaces the 1.0 `FadeIn()` / `FadeOut()` calls in `Shown` and `FormClosing` (do not combine them): the fade no longer blocks the UI thread, a modal form keeps its `DialogResult`, and a cancelled close no longer leaves an invisible form. `EnableDrag` replaces the three handlers `YANEvent.MoveFrm_MouseDown`, `MoveFrm_MouseMove` and `MoveFrm_MouseUp`. Aero Snap applies only to a form with a sizable border, not to a borderless one. A press that drags the form gives the control no `Click`, so use panels, labels or pictures as handles, not buttons.
+`EnableFade` replaces the 1.0 `FadeIn()` / `FadeOut()` calls in `Shown` and `FormClosing` (do not combine them): the fade no longer blocks the UI thread, a modal form keeps its `DialogResult`, and a cancelled close no longer leaves an invisible form. `EnableDrag` replaces the three handlers `YANEvent.MoveFrm_MouseDown`, `MoveFrm_MouseMove` and `MoveFrm_MouseUp`. Aero Snap applies only to a form with a sizable border, not to a borderless one. A press that drags the form gives the control no `Click`, so use panels, labels or pictures as handles, not buttons. Call `EnableFade` and `FadeToAsync` on the form's UI thread: from another thread they throw `InvalidOperationException` (use `Invoke` or `BeginInvoke`).
 
 ### FIND CONTROLS
 ```c#
@@ -321,6 +321,7 @@ They live in the sample project [samples/YANF.Demo](https://github.com/Tynab/YAN
 - RadioButton new style
 - TextBox new style (placeholder, password)
 - CirclePictureBox
+- DatePicker (the arrow keys change the selected part of the date and F4 or Alt+Down opens the calendar; typed digits are ignored)
 - DropdownList
 - GradientPanel
 - NumBox

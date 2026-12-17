@@ -21,6 +21,52 @@ names, types and default values) are therefore the compatibility contract.
   must be listed here and in `YANF/CompatibilitySuppressions.xml`.
 - A `vX.Y.Z` tag builds, tests and publishes the package from CI; the tag must match the project version.
 
+## [Unreleased]
+
+Fixes from a code review of 2.0.0. The API is only added to (a minor release), and each behaviour change below fixes
+behaviour that was a bug.
+
+### Added
+
+- `YANString.TryParseDouble(string, NumberStyles, IFormatProvider, out double)`: the parse with the styles chosen by the
+  caller. With `AllowThousands`, group separators are accepted only between whole groups (see Fixed).
+- `YANTg.Paint` and `YANRdo.Paint`: raised after the control is painted, so handlers can draw over it. The two controls
+  paint themselves without the base painting, so 2.0.0 never raised `Paint`. A handler added through a `Control`,
+  `CheckBox` or `RadioButton` reference is still not called.
+
+### Fixed
+
+- **`YANDdl` no longer shows the prompt in place of the selected value** when it gets the focus, and keeps the value
+  when it loses it (2.0.0 cleared the label on Enter and showed the prompt on Leave, in the default `DropDown` style).
+- **`YANString.ParseDouble` and `TryParseDouble` reject misplaced group separators.** With the thousands style a
+  separator anywhere was accepted: in vi-VN, `"1.5"` parsed as 15 and `"1.2.3"` as 123. Now `"1.234.567,5"` parses and
+  `"1.5"` does not (`ParseDouble` returns 0, `TryParseDouble` false), and no separator is accepted in the fraction or
+  the exponent. The group sizes come from the culture (`NumberGroupSizes`).
+- **`YANLoaderScope.Dispose` off the UI thread no longer throws.** It posts the close to the UI thread and writes a
+  trace warning; dispose the scope on the UI thread (no `ConfigureAwait(false)` before it) to close it at once.
+- **The legacy screen services block input to the form under the screen.** `YANWaitScrService`, `YANLoadScrService`
+  and `YANUpdScrService` started from the UI thread disable the form until `OffLoader` (2.0.0 left it clickable under
+  the overlay), then flush the clicks and keys sent meanwhile and give the focus back. A form that was already disabled
+  is left as it was, and `OffLoader` from a worker thread gives it back on the UI thread. The README shows `OffLoader`
+  in a `finally` block, so an exception cannot leave the form disabled.
+- **The message box shows `&` as typed** in the caption and the text (it was taken as a mnemonic prefix: `"R&D"` showed
+  as an underlined `"RD"`).
+- **A see-through `BackColor` on `YANTxt` and `YANNb` no longer throws.** The inner text box and number box cannot take
+  one: they get the window color for a transparent color and the opaque color for a half-transparent one, and the
+  control keeps the color it was given.
+- **`YANTg`, `YANRdo` and `YANDp` look disabled when `Enabled` is false:** their colors are faded halfway to the color
+  behind them (`GrayText` in high contrast mode), and the `YANDp` icon is grayed. The configured colors do not change.
+- **`FadeToAsync` and `EnableFade` throw `InvalidOperationException` on another thread** than the one that created the
+  form's window. 2.0.0 started a timer on that thread, which has no message loop, so the fade never ran and the task
+  never completed. A form without a window yet can still be set up on any thread.
+- **Base features that a control does not paint are hidden** from the property grid and IntelliSense: `YANDp`
+  `ShowCheckBox` and `ShowUpDown`, `YANRdo` `CheckAlign`, `TextAlign` and `Appearance`, `YANTg` `ThreeState`,
+  `CheckAlign` and `Appearance`, and `YANPrg` `Style` (Marquee showed nothing). They still pass to the base control, so
+  code and designer files that set them keep compiling. `RightToLeft` is not painted by these controls either; it stays
+  visible because the designer treats it as an ambient property.
+- **The `YANMessageBox` overloads that take `(caption, text)` say so** in their documentation and the README: the
+  caption comes first, the reverse of `MessageBox.Show(text, caption)`. `YANMessageBoxOptions` names both.
+
 ## [2.0.0] - 2026-10-03
 
 The first release since 1.0.1 (1.0.2 is broken; the planned 1.1 additions ship here). It adds .NET 8 and .NET 10 builds,

@@ -248,6 +248,18 @@ namespace YANF.Tests.Controls
             }
         });
 
+        // A disabled date picker fades its text halfway to the skin (2.0 painted it as an enabled one); the colors are not changed
+        [Fact]
+        public void Disabled_FadesTheText() => Sta.Run(ui =>
+        {
+            var d = new YANDp { Size = new Size(250, 35), SkinColor = Color.Blue, TextColor = Color.Lime, Value = new DateTime(2026, 9, 29), Enabled = false };
+            using var bmp = ui.Render(d);
+            Assert.Equal(0, Gdi.Count(bmp, Gdi.IsLime));
+            Assert.True(Gdi.Count(bmp, c => c.R < 30 && c.G is > 110 and < 145 && c.B is > 110 and < 145) > 10, "text not faded halfway to the skin");
+            Assert.Equal(Color.Lime, d.TextColor);
+            d.Dispose();
+        });
+
         private static RectangleF IconArea(YANDp d) => Priv.Field<RectangleF>(d, "_icBtnArea");
 
         private static int IconWidth(YANDp d) => (int)Priv.Call(d, "GetWIcBtn");

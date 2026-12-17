@@ -54,20 +54,60 @@ namespace YANF.Script
 
         public static DialogResult Show(string text, MsgBoxLang lang) => Show(null, new YANMessageBoxOptions { Text = text, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MsgBoxLang lang) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MessageBoxButtons btns) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MessageBoxButtons btns, MsgBoxLang lang) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon, MsgBoxLang lang) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon, MessageBoxDefaultButton btnDflt) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon, DefaultButton = btnDflt });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon, MessageBoxDefaultButton btnDflt, MsgBoxLang lang) => Show(null, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon, DefaultButton = btnDflt, Language = lang });
 
         /* IWin32Window Owner */
@@ -76,20 +116,60 @@ namespace YANF.Script
 
         public static DialogResult Show(IWin32Window owner, string text, MsgBoxLang lang) => Show(owner, new YANMessageBoxOptions { Text = text, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MsgBoxLang lang) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MessageBoxButtons btns) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MessageBoxButtons btns, MsgBoxLang lang) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon, MsgBoxLang lang) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon, Language = lang });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon, MessageBoxDefaultButton btnDflt) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon, DefaultButton = btnDflt });
 
+        /// <summary>
+        /// Shows a message box with the caption first, then the text: the reverse of <see cref="MessageBox.Show(string, string)"/>
+        /// (text, then caption), kept from 1.0. A call ported from MessageBox swaps the two without a compiler error; the
+        /// <see cref="YANMessageBoxOptions"/> overloads name them instead.
+        /// </summary>
         public static DialogResult Show(IWin32Window owner, string cap, string text, MessageBoxButtons btns, MessageBoxIcon icon, MessageBoxDefaultButton btnDflt, MsgBoxLang lang) => Show(owner, new YANMessageBoxOptions { Caption = cap, Text = text, Buttons = btns, Icon = icon, DefaultButton = btnDflt, Language = lang });
     }
 }

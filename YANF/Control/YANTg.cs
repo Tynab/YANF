@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using static System.ComponentModel.EditorBrowsableState;
 using static System.Drawing.Color;
 using static System.Drawing.Drawing2D.DashStyle;
 using static System.Drawing.Drawing2D.SmoothingMode;
@@ -130,6 +131,63 @@ namespace YANF.Control
         }
         #endregion
 
+        #region Events
+        /// <summary>
+        /// Occurs when the control is redrawn, after the toggle is painted. The toggle paints itself without the base painting, so
+        /// handlers added through a <see cref="System.Windows.Forms.Control"/> or <see cref="CheckBox"/> reference are not called
+        /// (2.0.0 called none).
+        /// </summary>
+        [Category("Appearance"), Description("Occurs when the control is redrawn.")]
+        public new event PaintEventHandler Paint;
+        #endregion
+
+        #region Hidden
+        /// <summary>
+        /// Not painted: the toggle has an on and an off state only, and an indeterminate state looks like on.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Behavior"), Description("Not used: the toggle shows no indeterminate state.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(false)]
+        public new bool ThreeState
+        {
+            get => base.ThreeState;
+            set => base.ThreeState = value;
+        }
+
+        /// <summary>
+        /// Not painted: the toggle is always drawn as a switch.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the toggle is always drawn as a switch.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(Appearance.Normal)]
+        public new Appearance Appearance
+        {
+            get => base.Appearance;
+            set => base.Appearance = value;
+        }
+
+        /// <summary>
+        /// Not painted: the toggle fills the control.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the toggle fills the control, with no check box to align.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(ContentAlignment.MiddleLeft)]
+        public new ContentAlignment CheckAlign
+        {
+            get => base.CheckAlign;
+            set => base.CheckAlign = value;
+        }
+        #endregion
+
         #region Overridden
         [Category("YAN Appearance"), Description("Not used: the toggle displays no text, and setting it has no effect.")]
         [DefaultValue("")]
@@ -179,6 +237,8 @@ namespace YANF.Control
             {
                 DrawFocusCue(graphics, colorToggle);
             }
+            // the handlers paint over the toggle (the base painting, which would raise Control.Paint, is not used)
+            Paint?.Invoke(this, e);
         }
 
         protected override void OnCheckedChanged(EventArgs e)
@@ -233,14 +293,21 @@ namespace YANF.Control
         {
             if (IsHighContrast)
             {
-                isSolid = Checked;
-                colorSurface = Lerp(SystemColors.ControlText, SystemColors.Highlight, knob);
-                colorToggle = Lerp(SystemColors.ControlText, SystemColors.HighlightText, knob);
+                // disabled: an outline and a toggle in the disabled text color
+                isSolid = Checked && Enabled;
+                colorSurface = Enabled ? Lerp(SystemColors.ControlText, SystemColors.Highlight, knob) : SystemColors.GrayText;
+                colorToggle = Enabled ? Lerp(SystemColors.ControlText, SystemColors.HighlightText, knob) : SystemColors.GrayText;
                 return;
             }
             isSolid = _is_SolidStyle;
             colorSurface = Lerp(_offBackColor, _onBackColor, knob);
             colorToggle = Lerp(_offToggleColor, _onToggleColor, knob);
+            // disabled: both faded halfway to the color behind the control (2.0.0 painted a disabled toggle as an enabled one)
+            if (!Enabled)
+            {
+                colorSurface = Disabled(colorSurface, BackColor);
+                colorToggle = Disabled(colorToggle, BackColor);
+            }
         }
 
         // Get the toggle: a circle inset by 2 pixels in the surface, from the left end (off, 0) to the right end (on, 1) of its travel

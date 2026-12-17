@@ -137,7 +137,7 @@ namespace YANF.Tests.Controls
         });
 
         // A Text binding that pushes an empty (or null) field shows the prompt, not the value of the previous record; while the
-        // control has the focus the label is left empty, as while the user edits the text
+        // control has the focus a blank value leaves the label empty, as while the user edits the text, and a value stays shown
         [Fact]
         public void TextBinding_EmptyValueShowsPrompt() => Sta.Run(ui =>
         {
@@ -164,7 +164,7 @@ namespace YANF.Tests.Controls
             place.City = "Hue";
             binding.ReadValue();
             Priv.Call(d, "Ddl_Enter", d, EventArgs.Empty);
-            Assert.Equal("", d.String);
+            Assert.Equal("Hue", d.String);
             place.City = "Hanoi";
             binding.ReadValue();
             Assert.Equal("Hanoi", d.String);
@@ -192,6 +192,46 @@ namespace YANF.Tests.Controls
             Assert.Equal("", d.String);
             Priv.Call(d, "Ddl_Leave", d, EventArgs.Empty);
             Assert.Equal("Select...", d.String);
+        });
+
+        // Tabbing through a control that holds a value keeps showing the value (2.0.0 showed the prompt after Leave, and an empty
+        // label while focused), with the DropDown style (the default) and with DropDownList
+        [Theory]
+        [InlineData(ComboBoxStyle.DropDown)]
+        [InlineData(ComboBoxStyle.DropDownList)]
+        public void FocusCycle_KeepsTheSelectedValue(ComboBoxStyle style) => Sta.Run(ui =>
+        {
+            var d = new YANDdl { DropDownStyle = style };
+            d.Items.AddRange(new object[] { "Apple", "Banana" });
+            ui.Draw(d);
+            d.SelectedIndex = 0;
+            Assert.Equal("Apple", d.String);
+            Priv.Call(d, "Ddl_Enter", d, EventArgs.Empty);
+            Assert.Equal("Apple", d.String);
+            Priv.Call(d, "Ddl_Leave", d, EventArgs.Empty);
+            Assert.Equal("Apple", d.String);
+            Assert.Equal("Apple", d.Text);
+            // the prompt is not replaced by the value: clearing the selection shows it again
+            d.SelectedIndex = -1;
+            d.Text = "";
+            Priv.Call(d, "Ddl_Enter", d, EventArgs.Empty);
+            Priv.Call(d, "Ddl_Leave", d, EventArgs.Empty);
+            Assert.Equal("Select...", d.String);
+        });
+
+        // A blank prompt is not replaced by the value shown when the control is entered (2.0.0 kept the value as the new prompt)
+        [Fact]
+        public void BlankPrompt_IsNotReplacedByTheValue() => Sta.Run(ui =>
+        {
+            var d = new YANDdl { String = "" };
+            d.Items.AddRange(new object[] { "Apple", "Banana" });
+            ui.Draw(d);
+            d.SelectedIndex = 1;
+            Priv.Call(d, "Ddl_Enter", d, EventArgs.Empty);
+            Priv.Call(d, "Ddl_Leave", d, EventArgs.Empty);
+            d.SelectedIndex = -1;
+            d.Text = "";
+            Assert.Equal("", d.String);
         });
 
         // DropDownList: clearing the selection shows the prompt again instead of an empty label

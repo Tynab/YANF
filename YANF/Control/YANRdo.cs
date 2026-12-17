@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
+using static System.ComponentModel.EditorBrowsableState;
 using static System.Drawing.Color;
 using static System.Drawing.Drawing2D.SmoothingMode;
 using static System.Windows.Forms.Cursors;
@@ -85,6 +86,63 @@ namespace YANF.Control
         }
         #endregion
 
+        #region Events
+        /// <summary>
+        /// Occurs when the control is redrawn, after the radio button is painted. The radio button paints itself without the base
+        /// painting, so handlers added through a <see cref="System.Windows.Forms.Control"/> or <see cref="RadioButton"/> reference are
+        /// not called (2.0.0 called none).
+        /// </summary>
+        [Category("Appearance"), Description("Occurs when the control is redrawn.")]
+        public new event PaintEventHandler Paint;
+        #endregion
+
+        #region Hidden
+        /// <summary>
+        /// Not painted: the circle is always drawn on the left, with the text after it.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the circle is always drawn on the left of the text.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(ContentAlignment.MiddleLeft)]
+        public new ContentAlignment CheckAlign
+        {
+            get => base.CheckAlign;
+            set => base.CheckAlign = value;
+        }
+
+        /// <summary>
+        /// Not painted: the text is always drawn after the circle, centred vertically.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the text is always drawn after the circle, centred vertically.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(ContentAlignment.MiddleLeft)]
+        public new ContentAlignment TextAlign
+        {
+            get => base.TextAlign;
+            set => base.TextAlign = value;
+        }
+
+        /// <summary>
+        /// Not painted: the radio button is always drawn as a circle, never as a button.
+        /// Hidden from the property grid and IntelliSense; the value still passes to the base control, so code and designer files
+        /// that set it keep compiling.
+        /// </summary>
+        [Category("Appearance"), Description("Not used: the radio button is always drawn as a circle.")]
+        [Browsable(false)]
+        [EditorBrowsable(Never)]
+        [DefaultValue(Appearance.Normal)]
+        public new Appearance Appearance
+        {
+            get => base.Appearance;
+            set => base.Appearance = value;
+        }
+        #endregion
+
         #region Overridden
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -111,7 +169,7 @@ namespace YANF.Control
                 Height = rbCheckSize
             };
             // drawing (the text color in high contrast mode)
-            using var penBorder = new Pen(isHighContrast ? SystemColors.ControlText : _checkedColor, LogicalToDevice(1.6f, dpi));
+            using var penBorder = new Pen(GetCircleColor(isHighContrast, _checkedColor), LogicalToDevice(1.6f, dpi));
             using var brushRbCheck = new SolidBrush(penBorder.Color);
             // draw radio button
             if (Checked)
@@ -121,7 +179,7 @@ namespace YANF.Control
             }
             else
             {
-                penBorder.Color = isHighContrast ? SystemColors.ControlText : _unCheckedColor;
+                penBorder.Color = GetCircleColor(isHighContrast, _unCheckedColor);
                 graphics.DrawEllipse(penBorder, rectRbBorder);
             }
             // draw text with TextRenderer, which also measures it, so the drawn text matches its measured size; '&' marks the mnemonic
@@ -137,6 +195,8 @@ namespace YANF.Control
                 rectCue.Intersect(ClientRectangle);
                 DrawFocusCue(graphics, rectCue);
             }
+            // the handlers paint over the radio button (the base painting, which would raise Control.Paint, is not used)
+            Paint?.Invoke(this, e);
         }
 
         protected override Cursor DefaultCursor => Hand;
@@ -183,8 +243,14 @@ namespace YANF.Control
         private TextFormatFlags GetTextFlags() => !UseMnemonic ? TextFormatFlags.NoPrefix : ShowKeyboardCues ? TextFormatFlags.Default : TextFormatFlags.HidePrefix;
 
         // Get the painted text color: HighlightText under the mouse pointer (the ForeColor property never changes); system colors
-        // in high contrast mode
-        private Color GetTextColor(bool isHighContrast) => isHighContrast ? _is_Hover ? SystemColors.HotTrack : SystemColors.ControlText : _is_Hover ? _highlightText : ForeColor;
+        // in high contrast mode; a disabled control fades the ForeColor halfway to the color behind it (GrayText in high contrast mode)
+        private Color GetTextColor(bool isHighContrast) => !Enabled ? Disabled(ForeColor, GetBackdrop()) : isHighContrast ? _is_Hover ? SystemColors.HotTrack : SystemColors.ControlText : _is_Hover ? _highlightText : ForeColor;
+
+        // Get the painted circle color: the text color in high contrast mode; a disabled control fades it like the text
+        private Color GetCircleColor(bool isHighContrast, Color color) => !Enabled ? Disabled(color, GetBackdrop()) : isHighContrast ? SystemColors.ControlText : color;
+
+        // Get the color behind the circle and the text for the disabled fade: the BackColor, or the parent's where it is see-through
+        private Color GetBackdrop() => BackColor.A == 255 ? BackColor : Parent?.BackColor ?? SystemColors.Control;
 
         // Draw the keyboard focus cue (with the system colors in high contrast mode)
         private void DrawFocusCue(Graphics graphics, Rectangle rectCue)

@@ -173,8 +173,8 @@ namespace YANF.Tests.Controls
 
         // Every public property and event declared by YANF has a description and a category for the property grid. A member declared by
         // YANF uses one of the YAN categories; an override of a framework member may keep the framework's description and category, and
-        // so may a redeclaration (new) of a framework property that only changes its designer default (2.0: YANBtn.FlatStyle,
-        // YANCirPic.SizeMode). Two members of a control never share a description (1.0.2: YANPrg.ChannelHeight had the description of
+        // so may a redeclaration (new) of a framework property or event (2.0: YANBtn.FlatStyle and YANCirPic.SizeMode, which change
+        // its designer default; the hidden properties that a control does not paint; YANTg.Paint and YANRdo.Paint). Two members of a control never share a description (1.0.2: YANPrg.ChannelHeight had the description of
         // SymbolBefore)
         [Theory]
         [MemberData(nameof(ControlTypes))]
@@ -188,7 +188,7 @@ namespace YANF.Tests.Controls
             }
             foreach (var e in OwnEvents(type))
             {
-                Check(e, IsOverride(e.GetAddMethod()));
+                Check(e, IsOverride(e.GetAddMethod()) || IsFrameworkRedeclaration(e));
             }
             Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
 
@@ -220,6 +220,31 @@ namespace YANF.Tests.Controls
                 }
             }
         }
+
+        // A base feature that the control does not paint is hidden from the property grid and IntelliSense, and still passes to the base
+        // control (2.0 showed them, and setting them changed nothing on screen)
+        [Theory]
+        [InlineData(typeof(YANDp), "ShowCheckBox", true)]
+        [InlineData(typeof(YANDp), "ShowUpDown", true)]
+        [InlineData(typeof(YANRdo), "CheckAlign", System.Drawing.ContentAlignment.MiddleRight)]
+        [InlineData(typeof(YANRdo), "TextAlign", System.Drawing.ContentAlignment.MiddleRight)]
+        [InlineData(typeof(YANRdo), "Appearance", System.Windows.Forms.Appearance.Button)]
+        [InlineData(typeof(YANTg), "ThreeState", true)]
+        [InlineData(typeof(YANTg), "CheckAlign", System.Drawing.ContentAlignment.MiddleRight)]
+        [InlineData(typeof(YANTg), "Appearance", System.Windows.Forms.Appearance.Button)]
+        [InlineData(typeof(YANPrg), "Style", System.Windows.Forms.ProgressBarStyle.Continuous)]
+        public void UnpaintedBaseFeature_IsHidden_AndPassesThrough(Type type, string name, object value) => Sta.Run(() =>
+        {
+            using var c = (Control)Activator.CreateInstance(type);
+            var own = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+            Assert.NotNull(own);
+            Assert.False(TypeDescriptor.GetProperties(c)[name].IsBrowsable, $"{type.Name}.{name} shows in the property grid");
+            Assert.Equal(EditorBrowsableState.Never, own.GetCustomAttribute<EditorBrowsableAttribute>()?.State);
+            own.SetValue(c, value);
+            Assert.Equal(value, type.BaseType.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)?.GetValue(c)
+                ?? type.BaseType.GetProperty(name).GetValue(c));
+            Assert.Equal(value, own.GetValue(c));
+        });
 
         // The default property (selected when the property grid opens) and the default event (wired by a double click in the designer)
         // are members that the property grid shows
@@ -284,6 +309,17 @@ namespace YANF.Tests.Controls
                 framework = framework.BaseType;
             }
             return framework != null && framework.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(b => b.Name == p.Name && b.PropertyType == p.PropertyType);
+        }
+
+        // Check whether an event declared by YANF with new hides a public event of the framework base class (same name and type)
+        private static bool IsFrameworkRedeclaration(EventInfo e)
+        {
+            var framework = e.DeclaringType;
+            while (framework != null && framework.Assembly == LIBRARY)
+            {
+                framework = framework.BaseType;
+            }
+            return framework != null && framework.GetEvents(BindingFlags.Public | BindingFlags.Instance).Any(b => b.Name == e.Name && b.EventHandlerType == e.EventHandlerType);
         }
 
         // Check whether YANF declares a ShouldSerialize method for the property (the framework's own ones, such as

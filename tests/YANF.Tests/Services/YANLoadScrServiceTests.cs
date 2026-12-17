@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Linq;
 using System.Threading;
+using System.Windows.Forms;
 using Xunit;
 using YANF.Screen;
+using YANF.Script;
 using YANF.Script.Service;
 using static YANF.Tests.Services.OverlayKit;
 
@@ -232,6 +234,62 @@ namespace YANF.Tests.Services
             }
         });
 
+        // The parent takes no input while the screen is up (2.0.0 left it enabled, so clicks made while the UI thread was busy ran
+        // afterwards), and gets it back when the screen is turned off; started twice, it is still given back by one OffLoader
+        [Fact]
+        public void Parent_IsBlockedWhileTheScreenIsUp() => Guarded(() =>
+        {
+            using var p = NewParent();
+            _ = p.Handle;
+            var svc = new YANLoadScrService();
+            svc.OnLoader(p);
+            Assert.False(IsEnabled(p), "the parent takes input under the screen");
+            svc.OnLoader(p);
+            Assert.False(IsEnabled(p));
+            svc.OffLoader();
+            Assert.True(IsEnabled(p), "OffLoader did not give the parent its input back");
+            svc.OffLoader();
+            Assert.True(IsEnabled(p));
+        });
+
+        // A parent that was already disabled (a YANLoader or a dialog holds it) is left disabled
+        [Fact]
+        public void Parent_AlreadyDisabled_IsLeftDisabled() => Guarded(() =>
+        {
+            using var p = NewParent();
+            _ = YANLoaderScope.Native.EnableWindow(p.Handle, false);
+            var svc = new YANLoadScrService();
+            svc.OnLoader(p);
+            svc.OffLoader();
+            Assert.False(IsEnabled(p), "the service enabled a parent it did not disable");
+            _ = YANLoaderScope.Native.EnableWindow(p.Handle, true);
+        });
+
+        // OffLoader from a worker thread gives the parent back on its UI thread; OnLoader on a worker thread does not block it
+        [Fact]
+        public void Parent_OffLoaderFromWorker_GivesItBackOnTheUiThread() => Guarded(() =>
+        {
+            using var p = NewParent();
+            _ = p.Handle;
+            var svc = new YANLoadScrService();
+            svc.OnLoader(p);
+            Assert.False(IsEnabled(p));
+            var worker = new Thread(svc.OffLoader);
+            worker.Start();
+            worker.Join();
+            Assert.True(Poll.Until(() =>
+            {
+                Application.DoEvents();
+                return IsEnabled(p);
+            }), "the parent was not given back");
+            var wait = new YANWaitScrService();
+            var starter = new Thread(() => wait.OnLoader(p));
+            starter.Start();
+            starter.Join();
+            Assert.True(IsEnabled(p), "a service started on another thread blocked the parent");
+            wait.OffLoader();
+        });
+
         [Fact]
         public void NullParent_Throws() => Guarded(() =>
         {
@@ -239,5 +297,7 @@ namespace YANF.Tests.Services
             Assert.Throws<ArgumentNullException>(() => svc.OnLoader(null));
             svc.OffLoader();
         });
+
+        private static bool IsEnabled(Form frm) => YANLoaderScope.Native.IsWindowEnabled(frm.Handle);
     }
 }

@@ -356,7 +356,8 @@ namespace YANF.Tests.Services
             Assert.False(isShown, "a scope disposed within the delay showed its screen");
         });
 
-        // Used from another thread: Show and RunWithLoaderAsync throw at once; Dispose throws but still closes on the UI thread
+        // Used from another thread: Show and RunWithLoaderAsync throw at once; Dispose does not throw (Dispose must not replace the
+        // exception of a using block) and closes on the UI thread
         [Fact]
         public void OtherThread_Throws() => Run(() =>
         {
@@ -383,7 +384,7 @@ namespace YANF.Tests.Services
                 dispose = Record(scope.Dispose);
             });
             Assert.Null(report);
-            Assert.IsType<InvalidOperationException>(dispose);
+            Assert.Null(dispose);
             Assert.True(PumpUntil(() => IsEnabled(owner) && scope.Screen.IsDisposed), "a Dispose on the wrong thread left the owner blocked");
             scope.Dispose();
         });
